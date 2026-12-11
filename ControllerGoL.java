@@ -36,11 +36,10 @@ class ControllerGoL {
         Celle celle = model.hentCelle(rad, kol);
         if(celle.erLevende()) {
             celle.settDoed();
-            view.endreCelleknappTegn(".", rad, kol);
         } else {
             celle.settLevende();
-            view.endreCelleknappTegn("O", rad, kol);    
         }
+        view.endreCelleknappTegn(celle.hentStatusTegn(), rad, kol);
         view.oppdaterAntLevende(antallLevende());
     }
 
