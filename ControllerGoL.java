@@ -1,7 +1,8 @@
 class ControllerGoL {
     private ModelGoL model; ViewGoL view;
     private int genNr = 0, antRad, antKol;
-    private boolean spilletKjoerer = false;
+    private volatile boolean spilletKjoerer = false;
+    private volatile Thread oppdaterer;
 
     ControllerGoL(int antRad, int antKol) {
         this.antRad = antRad; this.antKol = antKol;
@@ -52,7 +53,8 @@ class ControllerGoL {
             spilletKjoerer = true;
             view.toemRutenettPanel();
             view.visCelleknapper();
-            new Thread(new BrettOppdaterer()).start();
+            oppdaterer = new Thread(new BrettOppdaterer());
+            oppdaterer.start();
         } else {
             spilletKjoerer = false;
         }
@@ -68,7 +70,9 @@ class ControllerGoL {
         public void run() {
             System.out.println("Oppdatering til neste generasjoner kjoerer...");
             int spillrunde = 0;
-            while(spilletKjoerer) {
+            // En gammel traad som fortsatt sover etter pause+start avslutter
+            // her, slik at det aldri kjoerer to oppdaterere samtidig.
+            while(spilletKjoerer && Thread.currentThread() == oppdaterer) {
                 if(spillrunde != 0) {
                     oppdatering();
                     view.oppdaterRutenett(); 
