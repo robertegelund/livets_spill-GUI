@@ -23,7 +23,7 @@ class ModelGoL {
         }
         
         Celle nyCelle = new Celle();
-        if(Math.random() <= 0.3333) nyCelle.settLevende();
+        if(Math.random() < 1.0/3) nyCelle.settLevende();
         rutene[rad][kol] = nyCelle;
     }
     
