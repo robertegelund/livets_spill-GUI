@@ -16,11 +16,16 @@ class ControllerGoL {
     }
 
     public void oppdatering() {
+        // Alle celler maa telle naboer foer noen oppdateres, ellers ser
+        // senere celler en blanding av gammel og ny generasjon.
         for(int rad = 0; rad < antRad; rad++) {
             for(int kol = 0; kol < antKol; kol++) {
-                Celle celle = model.hentCelle(rad, kol);
-                celle.tellLevendeNaboer();
-                celle.oppdaterStatus();
+                model.hentCelle(rad, kol).tellLevendeNaboer();
+            }
+        }
+        for(int rad = 0; rad < antRad; rad++) {
+            for(int kol = 0; kol < antKol; kol++) {
+                model.hentCelle(rad, kol).oppdaterStatus();
             }
         }
         genNr++;
