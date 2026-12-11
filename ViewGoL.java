@@ -88,7 +88,7 @@ public class ViewGoL {
     }
 
     private void fyllRutenettPanelMedStartinfo() {
-        rutenett.setPreferredSize(new Dimension(50*antRad, 50*antKol));
+        rutenett.setPreferredSize(new Dimension(50*antKol, 50*antRad));
         rutenett.add(new JLabel("Trykk Start for aa starte Game of Life!"));
     }
 
