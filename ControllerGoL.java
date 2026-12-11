@@ -1,7 +1,10 @@
+import javax.swing.SwingUtilities;
+
 class ControllerGoL {
     private ModelGoL model; ViewGoL view;
     private int genNr = 0, antRad, antKol;
-    private boolean spilletKjoerer = false;
+    private volatile boolean spilletKjoerer = false;
+    private volatile Thread oppdaterer;
 
     ControllerGoL(int antRad, int antKol) {
         this.antRad = antRad; this.antKol = antKol;
@@ -16,11 +19,16 @@ class ControllerGoL {
     }
 
     public void oppdatering() {
+        // Alle celler maa telle naboer foer noen oppdateres, ellers ser
+        // senere celler en blanding av gammel og ny generasjon.
         for(int rad = 0; rad < antRad; rad++) {
             for(int kol = 0; kol < antKol; kol++) {
-                Celle celle = model.hentCelle(rad, kol);
-                celle.tellLevendeNaboer();
-                celle.oppdaterStatus();
+                model.hentCelle(rad, kol).tellLevendeNaboer();
+            }
+        }
+        for(int rad = 0; rad < antRad; rad++) {
+            for(int kol = 0; kol < antKol; kol++) {
+                model.hentCelle(rad, kol).oppdaterStatus();
             }
         }
         genNr++;
@@ -30,11 +38,10 @@ class ControllerGoL {
         Celle celle = model.hentCelle(rad, kol);
         if(celle.erLevende()) {
             celle.settDoed();
-            view.endreCelleknappTegn(".", rad, kol);
         } else {
             celle.settLevende();
-            view.endreCelleknappTegn("O", rad, kol);    
         }
+        view.endreCelleknappTegn(celle.hentStatusTegn(), rad, kol);
         view.oppdaterAntLevende(antallLevende());
     }
 
@@ -47,7 +54,8 @@ class ControllerGoL {
             spilletKjoerer = true;
             view.toemRutenettPanel();
             view.visCelleknapper();
-            new Thread(new BrettOppdaterer()).start();
+            oppdaterer = new Thread(new BrettOppdaterer());
+            oppdaterer.start();
         } else {
             spilletKjoerer = false;
         }
@@ -63,13 +71,20 @@ class ControllerGoL {
         public void run() {
             System.out.println("Oppdatering til neste generasjoner kjoerer...");
             int spillrunde = 0;
-            while(spilletKjoerer) {
-                if(spillrunde != 0) {
-                    oppdatering();
-                    view.oppdaterRutenett(); 
-                } 
-                view.oppdaterAntLevende(antallLevende());
-                view.oppdaterGenerasjon(genNr);
+            // En gammel traad som fortsatt sover etter pause+start avslutter
+            // her, slik at det aldri kjoerer to oppdaterere samtidig.
+            while(spilletKjoerer && Thread.currentThread() == oppdaterer) {
+                final boolean nyGenerasjon = spillrunde != 0;
+                // Brettet og Swing-komponentene endres bare paa EDT, slik at
+                // klikk paa celler ikke kolliderer med generasjonsoppdateringen.
+                SwingUtilities.invokeLater(() -> {
+                    if(nyGenerasjon) {
+                        oppdatering();
+                        view.oppdaterRutenett();
+                    }
+                    view.oppdaterAntLevende(antallLevende());
+                    view.oppdaterGenerasjon(genNr);
+                });
                 try {
                     Thread.sleep(2000);
                 } catch(InterruptedException ie) {
@@ -78,7 +93,10 @@ class ControllerGoL {
                 }
                 spillrunde++;
             }
-            System.out.println("Oppdatering til neste generasjoner er pauset...");
+            // En utdatert traad (etter pause+start) skal ikke melde pause
+            if(!spilletKjoerer) {
+                System.out.println("Oppdatering til neste generasjoner er pauset...");
+            }
         }
     }
 
