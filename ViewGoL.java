@@ -111,6 +111,9 @@ public class ViewGoL {
                 rutenett.add(knapp);
             }
         }
+        // Panelet er endret etter at vinduet ble vist og maa legges ut paa nytt
+        rutenett.revalidate();
+        rutenett.repaint();
     }
 
     public void endreCelleknappTegn(String nyttStatustegn, int rad, int kol) {
